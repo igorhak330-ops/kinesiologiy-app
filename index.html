@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кинезиология в Telegram</title>
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--tg-theme-bg-color, #f0f2f5);
+            color: var(--tg-theme-text-color, #1a1a1a);
+            line-height: 1.6;
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Шапка с цветом Telegram */
+        .header {
+            background: var(--tg-theme-button-color, #667eea);
+            color: var(--tg-theme-button-text-color, white);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 1em;
+            opacity: 0.95;
+        }
+
+        /* Информация о пользователе */
+        .user-info {
+            background: var(--tg-theme-secondary-bg-color, white);
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .user-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--tg-theme-button-color, #667eea);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .user-id {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        /* Панель поиска */
+        .search-box {
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--tg-theme-secondary-bg-color, #e0e0e0);
+            background: var(--tg-theme-bg-color, white);
+            color: var(--tg-theme-text-color, #333);
+            border-radius: 12px;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--tg-theme-button-color, #667eea);
+        }
+
+        /* Кнопки регионов */
+        .region-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .region-btn {
+            padding: 10px 16px;
+            background: var(--tg-theme-secondary-bg-color, #f0f2f5);
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            white-space: nowrap;
+            color: var(--tg-theme-text-color, #333);
+            transition: 0.2s;
+        }
+
+        .region-btn.active {
+            background: var(--tg-theme-button-color, #667eea);
+            color: var(--tg-theme-button-text-color, white);
+        }
+
+        /* Список мышц */
+        .muscle-list {
+            margin-bottom: 20px;
+        }
+
+        .muscle-item {
+            padding: 16px;
+            margin-bottom: 8px;
+            background: var(--tg-theme-secondary-bg-color, white);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .muscle-item:active {
+            transform: scale(0.98);
+            background: var(--tg-theme-button-color, #667eea);
+            color: var(--tg-theme-button-text-color, white);
+        }
+
+        .muscle-item .region-tag {
+            padding: 4px 10px;
+            background: var(--tg-theme-bg-color, #f0f2f5);
+            border-radius: 20px;
+            font-size: 12px;
+            color: var(--tg-theme-text-color, #666);
+        }
+
+        /* Детальный вид мышцы */
+        .muscle-detail {
+            background: var(--tg-theme-secondary-bg-color, white);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .muscle-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--tg-theme-bg-color, #f0f2f5);
+        }
+
+        .muscle-header h2 {
+            font-size: 1.5em;
+            color: var(--tg-theme-text-color, #333);
+        }
+
+        .muscle-region {
+            padding: 4px 12px;
+            background: var(--tg-theme-button-color, #667eea);
+            color: var(--tg-theme-button-text-color, white);
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        /* Изображение мышцы */
+        .muscle-image {
+            width: 100%;
+            background: var(--tg-theme-bg-color, #f8f9fa);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            border: 1px solid var(--tg-theme-bg-color, #e9ecef);
+        }
+
+        .muscle-image svg {
+            max-width: 100%;
+            height: auto;
+        }
+
+        /* Разделы информации */
+        .section {
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: var(--tg-theme-text-color, #333);
+            margin-bottom: 12px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid var(--tg-theme-bg-color, #f0f2f5);
+        }
+
+        .info-card {
+            background: var(--tg-theme-bg-color, #f8f9fa);
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+
+        .symptom-list {
+            list-style: none;
+        }
+
+        .symptom-list li {
+            padding: 8px 0;
+            padding-left: 24px;
+            position: relative;
+        }
+
+        .symptom-list li:before {
+            content: "•";
+            color: var(--tg-theme-button-color, #667eea);
+            font-weight: bold;
+            position: absolute;
+            left: 8px;
+        }
+
+        .correction-block {
+            background: var(--tg-theme-bg-color, #f0f9ff);
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+
+        .correction-block strong {
+            color: var(--tg-theme-button-color, #0369a1);
+        }
+
+        /* Теги связанных мышц */
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .tag {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .tag-synergist {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .tag-antagonist {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .tag-compensator {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .tag:active {
+            transform: scale(0.95);
+        }
+
+        /* Кнопки управления */
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+        }
+
+        .action-btn.primary {
+            background: var(--tg-theme-button-color, #667eea);
+            color: var(--tg-theme-button-text-color, white);
+        }
+
+        .action-btn.secondary {
+            background: var(--tg-theme-secondary-bg-color, #f0f2f5);
+            color: var(--tg-theme-text-color, #333);
+        }
+
+        /* Кнопка "Назад" */
+        .back-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--tg-theme-secondary-bg-color, #f0f2f5);
+            border: none;
+            border-radius: 12px;
+            color: var(--tg-theme-text-color, #333);
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .back-btn:active {
+            opacity: 0.7;
+        }
+
+        /* Уведомления */
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            left: 16px;
+            right: 16px;
+            background: var(--tg-theme-button-color, #667eea);
+            color: var(--tg-theme-button-text-color, white);
+            padding: 14px;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 500;
+            animation: slideUp 0.3s ease;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Шапка -->
+        <div class="header">
+            <h1>🧠 Атлас кинезиологии</h1>
+            <p>Тестовая версия для Telegram</p>
+        </div>
+
+        <!-- Информация о пользователе Telegram -->
+        <div class="user-info" id="userInfo">
+            <div class="user-avatar" id="userAvatar">👤</div>
+            <div>
+                <div class="user-name" id="userName">Загрузка...</div>
+                <div class="user-id" id="userId">Telegram ID: ...</div>
+            </div>
+        </div>
+
+        <!-- Кнопка "Назад" (скрыта по умолчанию) -->
+        <button class="back-btn hidden" id="backBtn" onclick="showList()">
+            ← Назад к списку
+        </button>
+
+        <!-- Основной контент -->
+        <div id="mainContent"></div>
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        // Получаем данные пользователя
+        const user = tg.initDataUnsafe?.user || {
+            first_name: 'Тестовый',
+            last_name: 'Пользователь',
+            id: 123456789
+        };
+
+        // Отображаем информацию о пользователе
+        document.getElementById('userName').textContent = 
+            `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Пользователь';
+        document.getElementById('userId').textContent = `ID: ${user.id || 'неизвестно'}`;
+        
+        // Инициалы для аватара
+        const initials = (user.first_name?.[0] || '') + (user.last_name?.[0] || '');
+        document.getElementById('userAvatar').textContent = initials || '👤';
+
+        // База данных с 2 мышцами
+        const muscles = [
+            {
+                id: "quadratus_lumborum",
+                region: "поясница",
+                name: "Квадратная мышца поясницы",
+                also_known: ["квадратная", "QL"],
+                location: "От подвздошной кости к XII ребру и поперечным отросткам поясничных позвонков L1-L4",
+                symptoms: [
+                    "глубокая боль в пояснице при наклоне в сторону",
+                    "боль при поворотах туловища",
+                    "боль при длительном сидении",
+                    "боль при вставании со стула"
+                ],
+                visual_cues: [
+                    "перекос таза",
+                    "асимметрия талии",
+                    "валик напряжения в пояснице"
+                ],
+                self_test: "Наклонитесь в сторону. Если боль возникает на стороне наклона — проблема в этой мышце.",
+                pain_pattern: "Глубокая боль в пояснице, может отдавать в ягодицу и тазобедренный сустав",
+                correction: {
+                    trigger_points: "Сидя, наклониться в сторону боли, размять мышцу пальцами или массажным мячиком",
+                    fascial: "Сидя, наклониться в противоположную сторону, постукивать по местам прикрепления"
+                },
+                related_muscles: {
+                    synergists: ["мышца, выпрямляющая позвоночник"],
+                    antagonists: ["подвздошно-поясничная"],
+                    compensators: ["грушевидная мышца"]
+                },
+                compensations: {
+                    primary_substitutes: ["мышца, выпрямляющая позвоночник"],
+                    overloaded_muscles: ["грушевидная мышца (боль в ягодице, имитация ишиаса)"],
+                    chain_reaction: "При слабости квадратной мышцы таз перекашивается. Для компенсации перенапрягается грушевидная мышца, что может вызвать боль в ягодице."
+                },
+                visceral_connections: {
+                    organs: ["почки", "надпочечники"],
+                    symptoms_when_organ_affected: ["боли в пояснице без видимой причины", "отеки по утрам"]
+                },
+                neuro_points: {
+                    neurovascular: ["1-1.5 см кнаружи от наружного затылочного выступа"],
+                    neurolymphatic: ["2-3 см выше пупка и 2-3 см в сторону от средней линии"]
+                },
+                retraining: "Упражнение с полотенцем вокруг ребер: на выдохе максимально стянуть, на вдохе оказывать сопротивление",
+                safety: {
+                    self_care_allowed: true,
+                    contraindications: ["острые боли", "грыжи поясничного отдела"]
+                }
+            },
+            {
+                id: "piriformis",
+                region: "таз",
+                name: "Грушевидная мышца",
+                also_known: ["грушевидная", "piriformis"],
+                location: "От тазовой поверхности крестца к большому вертелу бедренной кости",
+                symptoms: [
+                    "глубокая боль в ягодице",
+                    "боль, отдающая в ногу по задней поверхности",
+                    "онемение в стопе",
+                    "боль при сидении"
+                ],
+                visual_cues: [
+                    "стопа на больной стороне развернута наружу",
+                    "болезненность при пальпации в центре ягодицы"
+                ],
+                self_test: "Сидя, положите лодыжку на колено другой ноги. Если возникает боль в ягодице — проверьте грушевидную мышцу.",
+                pain_pattern: "Глубокая боль в ягодице, отдающая по задней поверхности бедра (имитация ишиаса)",
+                correction: {
+                    trigger_points: "Лежа на спине, согнуть ногу и развернуть наружу, размять мышцу глубоко в ягодице",
+                    fascial: "Лежа на боку, привести и повернуть бедро внутрь, постукивать"
+                },
+                related_muscles: {
+                    synergists: ["средняя ягодичная", "внутренняя запирательная"],
+                    antagonists: ["приводящие мышцы бедра"],
+                    compensators: ["квадратная мышца бедра"]
+                },
+                compensations: {
+                    primary_substitutes: ["квадратная мышца бедра"],
+                    overloaded_muscles: ["квадратная мышца бедра (боль глубоко в ягодице)"],
+                    chain_reaction: "При укорочении грушевидной мышцы она сдавливает седалищный нерв, вызывая симптомы ишиаса."
+                },
+                visceral_connections: {
+                    organs: ["крестцовое сплетение", "прямая кишка"],
+                    symptoms_when_organ_affected: ["боли в крестце", "нарушение функции тазовых органов"]
+                },
+                neuro_points: {
+                    neurovascular: ["на лямбдовидном шве между лямбдой и астерионом"],
+                    neurolymphatic: ["передненаружная часть бедра"]
+                },
+                retraining: "Лежа на животе, сжимать валик между лодыжками. Растяжка: сидя, нога на ногу, наклон вперед.",
+                safety: {
+                    self_care_allowed: true,
+                    contraindications: ["острый ишиас", "компрессия седалищного нерва"]
+                }
+            }
+        ];
+
+        // Избранное
+        let favorites = [];
+        
+        // Загружаем избранное из Telegram Cloud Storage
+        tg.CloudStorage.getItem('favorites', (err, value) => {
+            if (value) {
+                favorites = JSON.parse(value);
+            }
+        });
+
+        // Состояние приложения
+        let currentView = 'list'; // 'list' или 'detail'
+        let currentMuscleId = null;
+
+        // Функция для показа уведомления
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 2000);
+        }
+
+        // Функция для отображения списка мышц
+        function renderList() {
+            const content = document.getElementById('mainContent');
+            const backBtn = document.getElementById('backBtn');
+            
+            backBtn.classList.add('hidden');
+            currentView = 'list';
+            
+            let html = `
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="🔍 Поиск по симптомам..." oninput="filterMuscles()">
+                </div>
+
+                <div class="region-buttons" id="regionButtons">
+                    <button class="region-btn active" onclick="filterByRegion('all')">Все</button>
+                    <button class="region-btn" onclick="filterByRegion('поясница')">Поясница</button>
+                    <button class="region-btn" onclick="filterByRegion('таз')">Таз</button>
+                </div>
+
+                <div class="muscle-list" id="muscleList">
+                    ${muscles.map(muscle => `
+                        <div class="muscle-item" onclick="showMuscle('${muscle.id}')">
+                            <strong>${muscle.name}</strong>
+                            <span class="region-tag">${muscle.region}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            
+            content.innerHTML = html;
+        }
+
+        // Функция для фильтрации
+        function filterMuscles() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = muscles.filter(muscle => {
+                if (currentRegion !== 'all' && muscle.region !== currentRegion) return false;
+                if (search) {
+                    return muscle.name.toLowerCase().includes(search) ||
+                           muscle.symptoms.some(s => s.toLowerCase().includes(search));
+                }
+                return true;
+            });
+            
+            const list = document.getElementById('muscleList');
+            if (filtered.length === 0) {
+                list.innerHTML = '<div style="text-align: center; padding: 20px;">😕 Ничего не найдено</div>';
+            } else {
+                list.innerHTML = filtered.map(muscle => `
+                    <div class="muscle-item" onclick="showMuscle('${muscle.id}')">
+                        <strong>${muscle.name}</strong>
+                        <span class="region-tag">${muscle.region}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        let currentRegion = 'all';
+
+        function filterByRegion(region) {
+            currentRegion = region;
+            document.querySelectorAll('.region-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            filterMuscles();
+        }
+
+        // Функция для отображения детальной информации о мышце
+        function showMuscle(id) {
+            const muscle = muscles.find(m => m.id === id);
+            const content = document.getElementById('mainContent');
+            const backBtn = document.getElementById('backBtn');
+            
+            backBtn.classList.remove('hidden');
+            currentView = 'detail';
+            currentMuscleId = id;
+
+            // SVG схемы для мышц
+            const svgImages = {
+                quadratus_lumborum: `<svg viewBox="0 0 200 200" width="100%" height="200">
+                    <rect x="70" y="50" width="60" height="80" fill="#f8f9fa" stroke="#667eea" stroke-width="3"/>
+                    <line x1="70" y1="50" x2="100" y2="30" stroke="#667eea" stroke-width="2"/>
+                    <line x1="130" y1="50" x2="100" y2="30" stroke="#667eea" stroke-width="2"/>
+                    <text x="100" y="160" text-anchor="middle" fill="#333">Квадратная мышца</text>
+                    <text x="100" y="180" text-anchor="middle" fill="#333">поясницы</text>
+                </svg>`,
+                piriformis: `<svg viewBox="0 0 200 200" width="100%" height="200">
+                    <ellipse cx="100" cy="100" rx="30" ry="50" fill="#f8f9fa" stroke="#667eea" stroke-width="3"/>
+                    <text x="100" y="170" text-anchor="middle" fill="#333">Грушевидная мышца</text>
+                </svg>`
+            };
+
+            // Функция для рендера тегов связанных мышц
+            function renderRelatedTags() {
+                if (!muscle.related_muscles) return '';
+                
+                return Object.entries(muscle.related_muscles).map(([type, names]) => {
+                    const typeLabels = {
+                        'synergists': '🤝 Синергисты (помощники)',
+                        'antagonists': '⚔️ Антагонисты (противники)',
+                        'compensators': '🔄 Компенсаторы (заместители)'
+                    };
+                    
+                    const typeClasses = {
+                        'synergists': 'tag-synergist',
+                        'antagonists': 'tag-antagonist',
+                        'compensators': 'tag-compensator'
+                    };
+                    
+                    return names.map(name => `
+                        <span class="tag ${typeClasses[type]}" onclick="showNotification('Поиск мышцы: ${name}')">
+                            ${typeLabels[type]}: ${name}
+                        </span>
+                    `).join('');
+                }).join('');
+            }
+
+            let html = `
+                <div class="muscle-detail">
+                    <div class="muscle-header">
+                        <h2>${muscle.name}</h2>
+                        <span class="muscle-region">${muscle.region}</span>
+                    </div>
+
+                    <div class="muscle-image">
+                        ${svgImages[muscle.id] || '<div>Изображение отсутствует</div>'}
+                    </div>
+
+                    <div class="action-buttons">
+                        <button class="action-btn primary" onclick="toggleFavorite('${muscle.id}')">
+                            ${favorites.includes(muscle.id) ? '✓ В избранном' : '☆ Добавить в избранное'}
+                        </button>
+                        <button class="action-btn secondary" onclick="shareMuscle('${muscle.id}')">
+                            📤 Поделиться
+                        </button>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">📍 Расположение</div>
+                        <div class="info-card">${muscle.location}</div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">🔍 Симптомы</div>
+                        <div class="info-card">
+                            <ul class="symptom-list">
+                                ${muscle.symptoms.map(s => `<li>${s}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+
+                    ${muscle.visual_cues ? `
+                    <div class="section">
+                        <div class="section-title">👁️ Визуальные признаки</div>
+                        <div class="info-card">
+                            <ul class="symptom-list">
+                                ${muscle.visual_cues.map(c => `<li>${c}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <div class="section">
+                        <div class="section-title">🩺 Самодиагностика</div>
+                        <div class="info-card">${muscle.self_test}</div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">✋ Коррекция</div>
+                        ${muscle.correction.trigger_points ? `
+                        <div class="correction-block">
+                            <strong>Триггерные точки:</strong> ${muscle.correction.trigger_points}
+                        </div>
+                        ` : ''}
+                        ${muscle.correction.fascial ? `
+                        <div class="correction-block">
+                            <strong>Фасциальное укорочение:</strong> ${muscle.correction.fascial}
+                        </div>
+                        ` : ''}
+                    </div>
+
+                    ${muscle.related_muscles ? `
+                    <div class="section">
+                        <div class="section-title">🔄 Связанные мышцы</div>
+                        <div class="tags">
+                            ${renderRelatedTags()}
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    ${muscle.compensations ? `
+                    <div class="section">
+                        <div class="section-title">📈 Компенсации</div>
+                        <div class="info-card">
+                            ${muscle.compensations.chain_reaction ? `
+                            <p><strong>Цепная реакция:</strong> ${muscle.compensations.chain_reaction}</p>
+                            ` : ''}
+                            ${muscle.compensations.overloaded_muscles ? `
+                            <p><strong>Где возникнет боль:</strong> ${muscle.compensations.overloaded_muscles.join(', ')}</p>
+                            ` : ''}
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    ${muscle.visceral_connections ? `
+                    <div class="section">
+                        <div class="section-title">🏥 Связь с органами</div>
+                        <div class="info-card">
+                            <p><strong>Органы:</strong> ${muscle.visceral_connections.organs.join(', ')}</p>
+                            ${muscle.visceral_connections.symptoms_when_organ_affected ? `
+                            <p><strong>Симптомы:</strong> ${muscle.visceral_connections.symptoms_when_organ_affected.join(', ')}</p>
+                            ` : ''}
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <div class="section">
+                        <div class="section-title">🏋️ Переучивание</div>
+                        <div class="info-card">${muscle.retraining}</div>
+                    </div>
+
+                    ${muscle.safety ? `
+                    <div class="info-card" style="background: #fff3cd; color: #856404;">
+                        <strong>⚠️ Безопасность:</strong><br>
+                        ${muscle.safety.self_care_allowed ? '✓ Можно выполнять самостоятельно' : '✗ Требуется специалист'}<br>
+                        ${muscle.safety.contraindications ? `Противопоказания: ${muscle.safety.contraindications.join(', ')}` : ''}
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+
+            content.innerHTML = html;
+        }
+
+        // Функция для возврата к списку
+        function showList() {
+            renderList();
+        }
+
+        // Функция для избранного
+        function toggleFavorite(muscleId) {
+            if (favorites.includes(muscleId)) {
+                favorites = favorites.filter(id => id !== muscleId);
+                showNotification('✓ Удалено из избранного');
+            } else {
+                favorites.push(muscleId);
+                showNotification('☆ Добавлено в избранное');
+            }
+            
+            tg.CloudStorage.setItem('favorites', JSON.stringify(favorites));
+            
+            // Обновляем кнопку
+            const btn = document.querySelector('.action-btn.primary');
+            if (btn) {
+                btn.textContent = favorites.includes(muscleId) ? '✓ В избранном' : '☆ Добавить в избранное';
+            }
+        }
+
+        // Функция для шаринга
+        function shareMuscle(muscleId) {
+            const muscle = muscles.find(m => m.id === muscleId);
+            const shareText = `🧠 ${muscle.name}\n\nСимптомы: ${muscle.symptoms[0]}\n\nУзнайте больше в приложении!`;
+            
+            if (tg.shareToStory) {
+                tg.shareToStory(shareText);
+            } else {
+                // Копируем в буфер обмена как запасной вариант
+                navigator.clipboard.writeText(shareText);
+                showNotification('Текст скопирован в буфер обмена');
+            }
+        }
+
+        // Инициализация — показываем список
+        renderList();
+
+        // Обработчик для кнопки "Назад" в Telegram
+        tg.onEvent('backButtonClicked', () => {
+            if (currentView === 'detail') {
+                showList();
+            }
+        });
+
+        // Показываем/скрываем кнопку "Назад" Telegram в зависимости от состояния
+        function updateTelegramBackButton() {
+            if (currentView === 'detail') {
+                tg.BackButton.show();
+            } else {
+                tg.BackButton.hide();
+            }
+        }
+
+        // Переопределяем showList и showMuscle для обновления кнопки Telegram
+        const originalShowList = showList;
+        showList = function() {
+            originalShowList();
+            currentView = 'list';
+            tg.BackButton.hide();
+        };
+
+        const originalShowMuscle = showMuscle;
+        showMuscle = function(id) {
+            originalShowMuscle(id);
+            currentView = 'detail';
+            tg.BackButton.show();
+        };
+    </script>
+</body>
+</html>
